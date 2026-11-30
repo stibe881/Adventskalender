@@ -122,6 +122,8 @@
 .t-checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 0.95rem; }
 .t-checklist li { display: flex; align-items: center; gap: 8px; color: #fde68a; }
 .t-checklist li .ui-icon { color: #fbbf24; }
+.t-checklist li.is-tappable { cursor: pointer; min-height: 40px; padding: 4px 6px; margin: 0 -6px; border-radius: 10px; -webkit-tap-highlight-color: transparent; }
+.t-checklist li.is-tappable:hover, .t-checklist li.is-tappable:focus-visible { background: rgba(255,255,255,.06); outline: none; }
 .t-checklist li.is-ok { color: #e2e8f0; }
 .t-checklist li.is-ok .ui-icon { color: #34d399; }
 .t-checklist small { color: #fca5a5; font-size: 0.7rem; }
