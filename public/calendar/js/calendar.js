@@ -327,7 +327,11 @@ function publishWidget() {
     const waiting = list.find((d) => d.unlocked && !d.opened);
     const upcoming = waiting || list.find((d) => !d.opened);
     const fmt = (iso) => (iso ? `${Number(String(iso).slice(8, 10))}.${Number(String(iso).slice(5, 7))}.` : null);
+    let calUser = "";
+    try { calUser = localStorage.getItem(`adventskalender_user_${routeId}`) || ""; } catch (_) { /* egal */ }
     window.nativeWidget({
+      calToken: routeId,
+      calUser,
       kalender: {
         name: String(calendarMeta?.recipientName || "Kalender").slice(0, 30),
         total: list.length,

@@ -209,6 +209,7 @@ function publishWidget() {
       open: data.stats?.open || 0,
       unread: data.unreadPost || 0,
       christmas: `${data.year}-12-24`,
+      tuerToken: token,
     });
   } catch (_) { /* Widget ist nur ein Zusatz */ }
 }

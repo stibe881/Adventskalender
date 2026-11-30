@@ -13,6 +13,10 @@ import * as Device from "expo-device";
 import * as SplashScreen from "expo-splash-screen";
 import Constants from "expo-constants";
 import NetInfo from "@react-native-community/netinfo";
+import * as TaskManager from "expo-task-manager";
+import * as BackgroundTask from "expo-background-task";
+import * as SecureStore from "expo-secure-store";
+import { kalenderFromCalendar, nightsFromPlan } from "./widgets/widgetData";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -61,6 +65,68 @@ function pushWidget(data) {
   } catch (err) {
     console.warn("Widget-Update fehlgeschlagen:", err?.message);
   }
+}
+
+// ── Widget im Hintergrund aktualisieren ──────────────────────────────────────
+// Die Seiten melden die Freigabe-Tokens (Wichteltür, Kalender). Daraus holt ein Hintergrund-Auftrag
+// regelmässig frische Daten vom Server und schreibt sie ins Widget – auch wenn die App zu ist.
+// Wann das System den Auftrag wirklich startet, entscheidet es selbst (iOS oft nachts, Android alle paar Stunden).
+const WIDGET_TASK = "advently-widget-refresh";
+const TOKENS_KEY = "advently_widget_tokens";
+
+async function saveWidgetTokens(data) {
+  try {
+    const cur = JSON.parse((await SecureStore.getItemAsync(TOKENS_KEY)) || "{}");
+    const next = { ...cur };
+    for (const k of ["tuerToken", "calToken", "calUser"]) if (typeof data?.[k] === "string") next[k] = data[k];
+    await SecureStore.setItemAsync(TOKENS_KEY, JSON.stringify(next));
+  } catch (err) { console.warn("Widget-Tokens nicht gespeichert:", err?.message); }
+}
+
+async function getJson(url) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const r = await fetch(url, { signal: ctl.signal, headers: { Accept: "application/json" } });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+
+async function refreshWidgetFromServer() {
+  if (!Widget) return false;
+  const tokens = JSON.parse((await SecureStore.getItemAsync(TOKENS_KEY)) || "{}");
+  const props = {};
+  if (tokens.tuerToken) {
+    try { Object.assign(props, nightsFromPlan(await getJson(`${SERVER_URL}/api/wichteltuer/s/${encodeURIComponent(tokens.tuerToken)}`)) || {}); } catch (err) { console.warn("Wichteltür-Daten:", err?.message); }
+  }
+  if (tokens.calToken) {
+    try {
+      const k = kalenderFromCalendar(await getJson(`${SERVER_URL}/api/calendar/${encodeURIComponent(tokens.calToken)}?user=${encodeURIComponent(tokens.calUser || "")}`));
+      if (k) props.kalender = k;
+    } catch (err) { console.warn("Kalender-Daten:", err?.message); }
+  }
+  if (!Object.keys(props).length) return false;
+  props.updatedAt = new Date().toISOString();
+  pushWidget(props);
+  return true;
+}
+
+if (!IN_EXPO_GO) {
+  try {
+    TaskManager.defineTask(WIDGET_TASK, async () => {
+      try { return (await refreshWidgetFromServer()) ? BackgroundTask.BackgroundTaskResult.Success : BackgroundTask.BackgroundTaskResult.Failed; }
+      catch (err) { console.warn("Widget-Auftrag:", err?.message); return BackgroundTask.BackgroundTaskResult.Failed; }
+    });
+  } catch (err) { console.warn("Hintergrund-Auftrag nicht definiert:", err?.message); }
+}
+
+async function ensureWidgetTask() {
+  if (IN_EXPO_GO || !Widget) return;
+  try {
+    if (await TaskManager.isTaskRegisteredAsync(WIDGET_TASK)) return;
+    await BackgroundTask.registerTaskAsync(WIDGET_TASK, { minimumInterval: 60 });
+  } catch (err) { console.warn("Hintergrund-Auftrag nicht registriert:", err?.message); }
 }
 
 // expo-print (AirPrint) only exists in builds that ship it; older builds fall back to an in-page preview.
@@ -233,9 +299,15 @@ function Shell() {
         // ICS / PDF: hand over to the system so the OS offers the right app.
         if (typeof msg.url === "string") Linking.openURL(msg.url).catch(() => WebBrowser.openBrowserAsync(msg.url));
         break;
-      case "widget":
-        pushWidget(msg.data);
+      case "widget": {
+        if (msg.data && typeof msg.data === "object") {
+          saveWidgetTokens(msg.data);
+          const { tuerToken, calToken, calUser, ...shown } = msg.data; // Tokens gehören nicht ins Widget
+          pushWidget({ ...shown, updatedAt: new Date().toISOString() });
+          ensureWidgetTask();
+        }
         break;
+      }
       case "print":
         // Letters, plans, shopping lists: the system print dialog (AirPrint / PDF share).
         if (Print && typeof msg.html === "string") Print.printAsync({ html: msg.html }).catch(() => {});

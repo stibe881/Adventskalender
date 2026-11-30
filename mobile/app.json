@@ -137,7 +137,8 @@
             }
           ]
         }
-      ]
+      ],
+      "expo-background-task"
     ],
     "owner": "stibe88"
   }

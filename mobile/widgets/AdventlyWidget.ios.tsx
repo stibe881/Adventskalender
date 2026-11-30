@@ -14,6 +14,7 @@ export type WidgetProps = {
   planned?: number;
   open?: number;
   unread?: number;
+  updatedAt?: string;
   kalender?: { name: string; total: number; opened: number; nextDay: number | null; nextDate: string | null; ready: boolean } | null;
 };
 
