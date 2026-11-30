@@ -424,8 +424,8 @@ function postCard() {
   const post = d.post;
   const R = { heart: "❤️", laugh: "😂", wow: "😮" };
   const row = (l) => {
-    if (l.from !== "kid") return `<div class="t-letter t-letter--elf">${esc(l.text)}<small>${esc(d.elf.name)}${l.childName ? ` an ${esc(l.childName)}` : ""} · ${formatDate(l.at.slice(0, 10))}</small><div class="t-letter__actions"><button type="button" class="w-btn w-btn--ghost w-btn--sm" data-print-post="${esc(l.id)}"><i data-icon="printer"></i> Drucken</button><button type="button" class="w-btn w-btn--ghost w-btn--sm" data-del-post="${esc(l.id)}"><i data-icon="x"></i></button></div></div>`;
-    const actions = `<div class="t-letter__actions">${feat().letters ? `<button type="button" class="w-btn w-btn--ghost w-btn--sm" data-reply="${esc(l.id)}" data-child="${esc(l.childId || "")}"><i data-icon="pen-line"></i> Antworten</button>` : ""}<button type="button" class="w-btn w-btn--ghost w-btn--sm" data-del-post="${esc(l.id)}"><i data-icon="x"></i></button></div>`;
+    if (l.from !== "kid") return `<div class="t-letter t-letter--elf">${esc(l.text)}<small>${esc(d.elf.name)}${l.childName ? ` an ${esc(l.childName)}` : ""} · ${formatDate(l.at.slice(0, 10))}</small><div class="t-letter__actions"><button type="button" class="w-btn w-btn--ghost w-btn--sm" data-print-post="${esc(l.id)}"><i data-icon="printer"></i> Drucken</button><button type="button" class="w-btn w-btn--ghost w-btn--sm" data-del-post="${esc(l.id)}" data-del-kind="${esc(l.kind || "letter")}" aria-label="Löschen"><i data-icon="trash-2"></i> Löschen</button></div></div>`;
+    const actions = `<div class="t-letter__actions">${feat().letters ? `<button type="button" class="w-btn w-btn--ghost w-btn--sm" data-reply="${esc(l.id)}" data-child="${esc(l.childId || "")}"><i data-icon="pen-line"></i> Antworten</button>` : ""}<button type="button" class="w-btn w-btn--ghost w-btn--sm" data-del-post="${esc(l.id)}" data-del-kind="${esc(l.kind || "letter")}" aria-label="Löschen"><i data-icon="trash-2"></i> Löschen</button></div>`;
     if (l.kind === "reaction") return `<div class="t-letter t-letter--kid t-letter--reaction ${l.read ? "" : "t-letter--unread"}"><span class="t-reaction-big">${R[l.reaction] || "❤️"}</span> ${esc(l.childName || "Ein Kind")} hat auf den ${esc(l.refLabel || "Brief")} reagiert.<small>${formatDate(l.at.slice(0, 10))}</small>${actions}</div>`;
     if (l.kind === "voice") return `<div class="t-letter t-letter--kid ${l.read ? "" : "t-letter--unread"}"><b><i data-icon="mic"></i> Sprachnachricht</b><audio controls preload="none" src="${esc(l.audio)}" class="t-audio mt-2"></audio><small>${esc(l.childName || "Kind")} · ${formatDate(l.at.slice(0, 10))}</small>${actions}</div>`;
     return `<div class="t-letter t-letter--kid ${l.read ? "" : "t-letter--unread"}">${esc(l.text)}<small>${esc(l.childName || "Kind")} · ${formatDate(l.at.slice(0, 10))}</small>${actions}</div>`;
@@ -943,7 +943,7 @@ async function onClick(e) {
     const id = btn.dataset.delPost;
     try {
       await update("DELETE", `/post/${id}`);
-      UI.toast("Brief gelöscht.", { action: { label: "Rückgängig", onClick: async () => { try { await update("POST", `/post/${id}/restore`); } catch (err) { toast(err.message, true); } } } });
+      UI.toast(btn.dataset.delKind === "voice" ? "Sprachnachricht gelöscht." : btn.dataset.delKind === "reaction" ? "Gelöscht." : "Brief gelöscht.", { action: { label: "Rückgängig", onClick: async () => { try { await update("POST", `/post/${id}/restore`); } catch (err) { toast(err.message, true); } } } });
     } catch (err) { toast(err.message, true); }
     return;
   }

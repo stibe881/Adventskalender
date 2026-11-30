@@ -65,7 +65,7 @@ function render() {
               ${!d.gone ? `<div class="t-react">${Object.entries(R).map(([k, emoji]) => `<button type="button" class="${myReaction(l) === k ? "is-on" : ""}" data-react="${k}" data-letter="${esc(l.id)}" aria-label="${k}">${emoji}</button>`).join("")}</div>` : ""}
               ${(l.reactions || []).length ? `<div class="t-react-list">${l.reactions.map((r) => `<span>${r.emoji} ${esc(r.childName || "")}</span>`).join("")}</div>` : ""}</div>`
           : l.kind === "voice"
-            ? `<div class="t-letter t-letter--kid"><b><i data-icon="mic"></i> Sprachnachricht</b><audio controls preload="none" src="${esc(l.audio)}" class="t-audio mt-2"></audio><small>${esc(l.childName || "Ihr")} an ${esc(elf)} · ${formatDate(l.date)}</small></div>`
+            ? `<div class="t-letter t-letter--kid"><b><i data-icon="mic"></i> Sprachnachricht</b><audio controls preload="none" src="${esc(l.audio)}" class="t-audio mt-2"></audio><small>${esc(l.childName || "Ihr")} an ${esc(elf)} · ${formatDate(l.date)}</small>${l.deletable && (!l.childId || l.childId === childId) ? `<div class="t-letter__actions"><button type="button" class="w-btn w-btn--ghost w-btn--sm" data-del-voice="${esc(l.id)}"><i data-icon="trash-2"></i> Löschen</button></div>` : ""}</div>`
             : `<div class="t-letter t-letter--kid">${esc(l.text)}<small>${esc(l.childName || "Ihr")} an ${esc(elf)} · ${formatDate(l.date)}</small></div>`).join("")
           : `<div class="ui-empty"><div class="ui-empty__art"><i data-icon="mail"></i></div>Noch keine Post. ${d.arrived ? "Schreibt dem Wichtel doch zuerst!" : "Ab dem 1. Dezember geht es los."}</div>`}
       </div>
@@ -97,6 +97,16 @@ function render() {
   });
   const needChild = () => { if (d.children.length > 1 && !childId) { UI.toast("Wer bist du? Tippe zuerst auf deinen Namen.", { error: true }); document.getElementById("who")?.scrollIntoView({ block: "center" }); return true; } return false; };
   document.getElementById("letters").addEventListener("click", async (e) => {
+    const del = e.target.closest("[data-del-voice]");
+    if (del) {
+      if (!(await UI.confirm({ title: "Sprachnachricht löschen?", text: "Dann ist sie weg – auch für den Wichtel und deine Eltern.", ok: "Löschen" }))) return;
+      try {
+        data = await req("DELETE", `/voice/${encodeURIComponent(del.dataset.delVoice)}?childId=${encodeURIComponent(childId || "")}`);
+        render();
+        UI.toast("Die Sprachnachricht ist gelöscht.");
+      } catch (err) { UI.toast(err.message, { error: true }); }
+      return;
+    }
     const b = e.target.closest("[data-react]");
     if (!b || needChild()) return;
     try {
