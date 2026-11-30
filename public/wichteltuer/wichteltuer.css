@@ -219,3 +219,7 @@
 .t-door-img { display: block; margin: 0 auto; width: auto; height: 170px; filter: drop-shadow(0 8px 14px rgba(0,0,0,.45)); }
 .t-door-img--small { height: 102px; }
 .t-door-img.is-closed { filter: brightness(.55) saturate(.7) drop-shadow(0 8px 14px rgba(0,0,0,.45)); }
+
+/* "Zu erledigen": wie die Liste "Auf einen Blick", zum Antippen. */
+.t-mat li[data-mat-toggle] { cursor: pointer; min-height: 36px; padding: 4px 6px; margin: 0 -6px; border-radius: 10px; -webkit-tap-highlight-color: transparent; }
+.t-mat li[data-mat-toggle]:hover, .t-mat li[data-mat-toggle]:focus-visible { background: rgba(255,255,255,.06); outline: none; }
