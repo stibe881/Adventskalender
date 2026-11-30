@@ -310,7 +310,7 @@ function todayCard() {
     ${e ? `
       <div class="flex flex-wrap items-center gap-2 mt-2">${catChip(e.category)}${e.minutes ? `<span class="w-chip"><i data-icon="clock"></i> ${e.minutes} Min.</span>` : ""}${e.assigneeName ? `<span class="w-chip ${mine ? "text-amber-300" : ""}"><i data-icon="user"></i> ${mine ? "Du bist dran" : esc(e.assigneeName)}</span>` : ""}</div>
       <p class="text-base text-slate-100 mt-3 whitespace-pre-line leading-relaxed">${esc(e.text)}</p>
-      ${e.materials.length ? `<h3 class="text-xs uppercase tracking-wider text-slate-400 mt-3 mb-1">Zu erledigen</h3><div class="space-y-1">${e.materials.map((m) => { const k = m.trim().toLowerCase(); const done = Boolean((e.materialsDone || {})[k]); return `<label class="w-check"><input type="checkbox" data-mat="${t.date}" data-mat-key="${esc(k)}" ${done ? "checked" : ""}> <span class="${done ? "line-through text-slate-400" : ""}">${esc(m)}</span></label>`; }).join("")}</div>` : ""}
+      ${e.materials.length ? `<h3 class="text-xs uppercase tracking-wider text-slate-400 mt-3 mb-1">Zu erledigen</h3><ul class="w-todo t-mat">${e.materials.map((m) => { const k = m.trim().toLowerCase(); const done = Boolean((e.materialsDone || {})[k]); return `<li class="${done ? "is-done" : ""}" role="checkbox" aria-checked="${done}" tabindex="0" data-mat-toggle="${t.date}" data-mat-key="${esc(k)}" data-mat-done="${done ? 1 : 0}">${done ? icon("circle-check") : icon("circle")} <span>${esc(m)}</span></li>`; }).join("")}</ul>` : ""}
       ${steps.length ? `<h3 class="text-xs uppercase tracking-wider text-slate-400 mt-3 mb-1">Vorbereitung</h3><div class="space-y-1">${steps.map((s) => `<label class="w-check"><input type="checkbox" data-step="${t.date}" data-step-id="${esc(s.id)}" ${s.done ? "checked" : ""}> <span class="${s.done ? "line-through text-slate-400" : ""}">${esc(s.text)}</span></label>`).join("")}</div>` : ""}
       ${e.note ? `<p class="text-xs text-amber-200 mt-2"><i data-icon="pencil"></i> ${esc(e.note)}</p>` : ""}
       ${e.letter ? `<div class="t-letter t-letter--elf mt-3">${esc(e.letter)}</div>` : ""}
@@ -890,6 +890,7 @@ function bindEvents() {
   app.addEventListener("click", onClick);
   app.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && e.target.matches("[data-open-day]")) openDay(e.target.dataset.openDay);
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-mat-toggle]")) { e.preventDefault(); e.target.click(); }
   });
   app.addEventListener("change", onChange);
   bindSwap();
@@ -913,7 +914,7 @@ async function onClick(e) {
   const t = e.target;
   const tab = t.closest("[data-tab]");
   if (tab) { e.preventDefault(); setTab(tab.dataset.tab); return; }
-  const btn = t.closest("[data-act], [data-open-day], [data-plan-idea], [data-idea-letter], [data-del-idea], [data-reply], [data-del-post], [data-shop-del], [data-shop-have], [data-shop-unhave], [data-print-letter], [data-print-post], [data-cat], [data-set], [data-plan-filter], [data-toggle-done]");
+  const btn = t.closest("[data-act], [data-open-day], [data-plan-idea], [data-idea-letter], [data-del-idea], [data-reply], [data-del-post], [data-shop-del], [data-shop-have], [data-shop-unhave], [data-mat-toggle], [data-print-letter], [data-print-post], [data-cat], [data-set], [data-plan-filter], [data-toggle-done]");
   if (!btn) return;
   if (btn.matches("[data-cat]")) { ideaFilter.cat = btn.dataset.cat; renderIdeasOnly(); return; }
   if (btn.matches("[data-plan-filter]")) { planFilter = btn.dataset.planFilter; render(); setTab("plan", { scroll: false }); return; }
@@ -948,6 +949,10 @@ async function onClick(e) {
   }
   if (btn.matches("[data-shop-del]")) { try { await update("DELETE", `/shopping/custom/${btn.dataset.shopDel}`); } catch (err) { toast(err.message, true); } return; }
   if (btn.matches("[data-shop-have]")) { e.preventDefault(); try { await update("PUT", "/shopping/have", { key: btn.dataset.shopHave, have: true }); toast("In den Vorrat verschoben."); } catch (err) { toast(err.message, true); } return; }
+  if (btn.matches("[data-mat-toggle]")) {
+    try { await update("PUT", `/days/${btn.dataset.matToggle}/materials`, { key: btn.dataset.matKey, done: btn.dataset.matDone !== "1" }); } catch (err) { toast(err.message, true); }
+    return;
+  }
   if (btn.matches("[data-shop-unhave]")) { try { await update("PUT", "/shopping/have", { key: btn.dataset.shopUnhave, have: false }); } catch (err) { toast(err.message, true); } return; }
   const act = btn.dataset.act;
   try {
@@ -1029,7 +1034,6 @@ async function onChange(e) {
   const t = e.target;
   try {
     if (t.matches("[data-done]")) { await update("PUT", `/days/${t.dataset.done}`, { done: t.checked }); haptic("success"); if (t.checked) toast("Erledigt ✓"); }
-    else if (t.matches("[data-mat]")) { await update("PUT", `/days/${t.dataset.mat}/materials`, { key: t.dataset.matKey, done: t.checked }); }
     else if (t.matches("[data-step]")) { await update("PUT", `/days/${t.dataset.step}/steps/${t.dataset.stepId}`, { done: t.checked }); }
     else if (t.matches("[data-shop]")) { await update("PUT", "/shopping/check", { key: t.dataset.shop, checked: t.checked }); }
     else if (t.matches("[data-photo]") && t.files[0]) { toast("Lade hoch …"); await uploadPhoto(t.dataset.photo, t.files[0]); toast("Foto gespeichert"); }
