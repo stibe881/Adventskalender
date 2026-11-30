@@ -66,6 +66,20 @@
   // Stripe checkout in a browser sheet that returns to the app afterwards.
   window.nativeCheckout = (url) => send({ type: "checkout", url });
 
+  // Widget (Startbildschirm): die Seiten melden, was sie wissen (Wichteltür, Kalender); wir merken es
+  // und geben den Gesamtstand an die App weiter. Ältere App-Versionen ignorieren die Nachricht.
+  const WKEY = "advently_widget";
+  const readWidget = () => { try { return JSON.parse(localStorage.getItem(WKEY) || "{}"); } catch (_) { return {}; } };
+  window.nativeWidget = (patch) => {
+    try {
+      const cur = Object.assign(readWidget(), patch || {});
+      localStorage.setItem(WKEY, JSON.stringify(cur));
+      send({ type: "widget", data: cur });
+    } catch (_) { /* Speicher nicht verfügbar */ }
+  };
+  const storedWidget = readWidget();
+  if (Object.keys(storedWidget).length) send({ type: "widget", data: storedWidget });
+
   // Push: the app fetches an Expo push token and answers with { type: "pushToken", token }.
   window.nativeRequestPushToken = () => new Promise((resolve) => {
     const onMsg = (ev) => {

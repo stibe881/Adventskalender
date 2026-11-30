@@ -134,6 +134,7 @@ async function init() {
       
       calendarMeta = data;
       days = data.days;
+      publishWidget();
     }
   } catch (err) {
     if (err.data && err.data.requirePassword) {
@@ -316,6 +317,27 @@ async function subscribeUserToPush() {
   } catch (err) {
     console.error("Web Push Error:", err);
   }
+}
+
+// Widget (Startbildschirm der App): welches Türchen wartet, wie viele sind offen.
+function publishWidget() {
+  if (typeof window.nativeWidget !== "function" || !Array.isArray(days) || !days.length) return;
+  try {
+    const list = days.filter((d) => d.day <= 24);
+    const waiting = list.find((d) => d.unlocked && !d.opened);
+    const upcoming = waiting || list.find((d) => !d.opened);
+    const fmt = (iso) => (iso ? `${Number(String(iso).slice(8, 10))}.${Number(String(iso).slice(5, 7))}.` : null);
+    window.nativeWidget({
+      kalender: {
+        name: String(calendarMeta?.recipientName || "Kalender").slice(0, 30),
+        total: list.length,
+        opened: list.filter((d) => d.opened).length,
+        nextDay: upcoming ? upcoming.day : null,
+        nextDate: upcoming && !upcoming.unlocked ? fmt(upcoming.unlockDate) : null,
+        ready: Boolean(waiting),
+      },
+    });
+  } catch (_) { /* Widget ist nur ein Zusatz */ }
 }
 
 function renderFatalError(err) {

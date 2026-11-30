@@ -112,6 +112,31 @@
             "enableSceneSupport": true
           }
         }
+      ],
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "AdventlyWidget",
+              "displayName": "Advently",
+              "description": "Countdown bis Weihnachten, Wichteltür heute Nacht, Türchen und neue Wichtelpost.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
+                "initialLayout": "./widgets/AdventlyWidget.ios.tsx"
+              },
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "initialLayout": "./widgets/AdventlyWidget.android.tsx"
+              }
+            }
+          ]
+        }
       ]
     ],
     "owner": "stibe88"

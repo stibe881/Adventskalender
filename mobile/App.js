@@ -37,6 +37,32 @@ if (!IN_EXPO_GO) {
   }
 }
 
+// Widget (Startbildschirm): gibt es nur in echten Builds (nicht in Expo Go) und nur, wenn das Paket dabei ist.
+let Widget = null;
+if (!IN_EXPO_GO) {
+  try { Widget = require("./widgets/AdventlyWidget").default; } catch (err) { console.warn("Widget nicht verfügbar:", err?.message); Widget = null; }
+}
+
+// Schickt den Stand der Seiten (Wichteltür, Kalender) an das Widget. iOS bekommt eine Zeitleiste,
+// damit sich Countdown und "Heute Nacht" auch ohne App-Start jeden Tag weiterschalten; Android einen Schnappschuss.
+function pushWidget(data) {
+  if (!Widget || !data || typeof data !== "object") return;
+  try {
+    const now = new Date();
+    const xmasYear = now.getMonth() === 11 && now.getDate() > 24 ? now.getFullYear() + 1 : now.getFullYear();
+    const props = { ...data, christmas: data.christmas && Number(String(data.christmas).slice(0, 4)) >= xmasYear ? data.christmas : `${xmasYear}-12-24` };
+    if (Platform.OS === "ios" && typeof Widget.updateTimeline === "function") {
+      const entries = [{ date: now, props }];
+      for (let i = 1; i <= 14; i++) entries.push({ date: new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 0, 5, 0), props });
+      Widget.updateTimeline(entries);
+    } else if (typeof Widget.updateSnapshot === "function") {
+      Widget.updateSnapshot(props);
+    }
+  } catch (err) {
+    console.warn("Widget-Update fehlgeschlagen:", err?.message);
+  }
+}
+
 // expo-print (AirPrint) only exists in builds that ship it; older builds fall back to an in-page preview.
 let Print = null;
 try { Print = require("expo-print"); } catch (_) { Print = null; }
@@ -206,6 +232,9 @@ function Shell() {
       case "download":
         // ICS / PDF: hand over to the system so the OS offers the right app.
         if (typeof msg.url === "string") Linking.openURL(msg.url).catch(() => WebBrowser.openBrowserAsync(msg.url));
+        break;
+      case "widget":
+        pushWidget(msg.data);
         break;
       case "print":
         // Letters, plans, shopping lists: the system print dialog (AirPrint / PDF share).

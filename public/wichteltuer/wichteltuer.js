@@ -192,7 +192,29 @@ async function enablePush() {
 }
 
 // ── Rendering ───────────────────────────────────────────────────────────────
+// ── Widget (Startbildschirm der App) ────────────────
+// Schickt die nächsten Nächte und ein paar Zahlen an die App; das Widget zeigt sie ohne Netz an.
+function publishWidget() {
+  if (typeof window.nativeWidget !== "function" || !data || !Array.isArray(data.days)) return;
+  try {
+    const nights = data.days
+      .filter((d) => d.entry && !d.entry.done)
+      .slice(0, 31)
+      .map((d) => ({ date: d.date, title: String(d.entry.title || "").slice(0, 60), category: d.entry.category || "", minutes: d.entry.minutes || 0 }));
+    window.nativeWidget({
+      nights,
+      tuerTitle: String(data.title || "").slice(0, 60),
+      elf: data.elf?.name || "",
+      planned: data.stats?.planned || 0,
+      open: data.stats?.open || 0,
+      unread: data.unreadPost || 0,
+      christmas: `${data.year}-12-24`,
+    });
+  } catch (_) { /* Widget ist nur ein Zusatz */ }
+}
+
 function render() {
+  publishWidget();
   UI.watchOffline();
   if (!tabs().includes(activeTab)) activeTab = "heute";
   const sec = (id, html) => (tabs().includes(id) ? `<section id="${id}" class="w-section ${activeTab === id ? "" : "hidden"}">${html}</section>` : "");
