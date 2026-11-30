@@ -432,7 +432,7 @@ function kidView(plan, now = new Date()) {
   for (const l of plan.post || []) {
     if (l.kind === "reaction") continue;
     if (l.from === "elf") letters.push({ id: l.id, date: l.at.slice(0, 10), at: l.at, from: "elf", text: l.text, photo: l.photo || null, childId: l.childId || null });
-    else letters.push({ id: l.id, date: l.at.slice(0, 10), at: l.at, from: "kid", kind: l.kind || "letter", text: l.text || "", audio: l.audio || null, childId: l.childId || null, childName: l.childName || "" });
+    else letters.push({ id: l.id, date: l.at.slice(0, 10), at: l.at, from: "kid", kind: l.kind || "letter", text: l.text || "", audio: l.audio || null, childId: l.childId || null, childName: l.childName || "", deletable: l.kind === "voice" && todayIso(new Date(l.at)) === today });
   }
   // The children's reactions hang on the elf's letters.
   for (const l of letters) if (l.from === "elf") l.reactions = (plan.post || []).filter((r) => r.kind === "reaction" && r.ref === l.id).map((r) => ({ childId: r.childId, childName: r.childName, kind: r.reaction, emoji: REACTIONS[r.reaction] || "" }));

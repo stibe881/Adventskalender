@@ -429,3 +429,42 @@ test("Wichteltür: the day's material list is a to-do list, independent of the s
   r = await anon("PUT", `/api/wichteltuer/s/${share}/days/${day.date}/materials`, { key, done: false });
   assert.equal(r.d.days.find((d) => d.date === day.date).entry.materialsDone[key], undefined);
 });
+
+test("Wichteltür: voice messages can be deleted – by parents any time, by the child only its own from today", async (t) => {
+  const h = await startApp();
+  h.app.use("/api/wichteltuer", require(path.join(SRC, "routes/wichteltuer")));
+  const { call, anon, db } = h;
+  t.after(h.stop);
+  let r = await call("POST", "/api/wichteltuer/plans", { title: "Stimme", elfName: "Pixi", year: 2026, children: [{ name: "Mia", age: 5 }, { name: "Ben", age: 8 }] });
+  const planId = r.d.id;
+  const share = r.d.shareLink.split("/").pop();
+  const kid = r.d.kidLink.split("/").pop();
+  const [mia, ben] = r.d.children.map((c) => c.id);
+  const now = new Date();
+  const yesterday = new Date(now.getTime() - 36 * 3600 * 1000);
+  const voice = (id, childId, at) => ({ id, from: "kid", kind: "voice", audio: `/uploads/elf-voice-${id}.webm`, childId, childName: "x", text: "", at: at.toISOString(), read: false });
+  db.plans[planId].post = [voice("v-today", mia, now), voice("v-old", mia, yesterday), voice("v-ben", ben, now)];
+
+  // The child sees which ones it may delete.
+  r = await anon("GET", `/api/wichteltuer/k/${kid}`);
+  const flags = Object.fromEntries(r.d.letters.map((l) => [l.id, l.deletable]));
+  assert.equal(flags["v-today"], true);
+  assert.equal(flags["v-old"], false, "yesterday's message is not deletable by the child");
+
+  r = await anon("DELETE", `/api/wichteltuer/k/${kid}/voice/v-old?childId=${mia}`);
+  assert.equal(r.status, 403, "not from an earlier day");
+  r = await anon("DELETE", `/api/wichteltuer/k/${kid}/voice/v-ben?childId=${mia}`);
+  assert.equal(r.status, 403, "not another child's message");
+  r = await anon("DELETE", `/api/wichteltuer/k/${kid}/voice/v-today?childId=${mia}`);
+  assert.equal(r.status, 200, "own message from today");
+  assert.ok(!r.d.letters.some((l) => l.id === "v-today"));
+  r = await anon("DELETE", `/api/wichteltuer/k/${kid}/voice/v-today?childId=${mia}`);
+  assert.equal(r.status, 404, "already gone");
+
+  // Parents may delete any voice message (with undo).
+  r = await anon("DELETE", `/api/wichteltuer/s/${share}/post/v-old`);
+  assert.equal(r.status, 200);
+  assert.ok(!db.plans[planId].post.some((l) => l.id === "v-old"));
+  r = await anon("POST", `/api/wichteltuer/s/${share}/post/v-old/restore`);
+  assert.ok(db.plans[planId].post.some((l) => l.id === "v-old"), "undo brings it back");
+});

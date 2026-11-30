@@ -6,6 +6,7 @@
  */
 const express = require("express");
 const path = require("path");
+const fs = require("fs");
 const crypto = require("crypto");
 const multer = require("multer");
 const rateLimit = require("express-rate-limit");
@@ -338,6 +339,12 @@ share.post("/letters/render", async (req, res) => {
   res.json({ text });
 });
 
+// Removes an uploaded voice file (only our own recordings, never anything else).
+function removeVoiceFile(url) {
+  const m = /^\/uploads\/(elf-voice-[\w.-]+)$/.exec(String(url || ""));
+  if (m) fs.unlink(path.join(config.paths.uploadsDir, m[1]), () => {});
+}
+
 // Wichtelpost: letters between the elf and the children.
 share.post("/post", (req, res) => {
   const text = cleanText(req.body?.text, cfg.letterMax);
@@ -357,7 +364,13 @@ share.post("/post/read-all", (req, res) => respond(req, res, (p) => (x) => { (x.
 share.delete("/post/:id", (req, res) => respond(req, res, (p) => (x) => {
   const l = (x.post || []).find((i) => i.id === req.params.id);
   x.post = (x.post || []).filter((i) => i.id !== req.params.id);
-  if (l) { if (!x.trash) x.trash = []; x.trash = [...x.trash, l].slice(-20); }
+  if (l) {
+    if (!x.trash) x.trash = [];
+    const all = [...x.trash, l];
+    x.trash = all.slice(-20);
+    // Was aus dem Papierkorb fällt, ist endgültig weg – auch die Aufnahme.
+    all.slice(0, -20).forEach((d) => removeVoiceFile(d.audio));
+  }
 }));
 share.post("/post/:id/restore", (req, res) => respond(req, res, (p) => (x) => {
   const l = (x.trash || []).find((i) => i.id === req.params.id);
@@ -473,6 +486,20 @@ kids.post("/voice", voiceUpload.single("audio"), async (req, res) => {
   });
   notifyParents(updated, "Sprachnachricht für den Wichtel", `${child?.name || "Ein Kind"} hat dem Wichtel etwas aufgenommen.`, "#post").catch(() => {});
   res.status(201).json(S.kidView(updated));
+});
+
+// A child may delete its own voice messages, but only those of the same day.
+kids.delete("/voice/:id", async (req, res) => {
+  const plan = await S.loadByKidToken(req, res);
+  if (!plan) return;
+  const l = (plan.post || []).find((i) => i.id === req.params.id && i.from === "kid" && i.kind === "voice");
+  if (!l) return res.status(404).json({ error: "Diese Sprachnachricht gibt es nicht mehr." });
+  const childId = String(req.query.childId || "");
+  if (l.childId && l.childId !== childId) return res.status(403).json({ error: "Das ist nicht deine Sprachnachricht." });
+  if (S.todayIso(new Date(l.at)) !== S.todayIso()) return res.status(403).json({ error: "Du kannst nur Sprachnachrichten von heute löschen." });
+  const updated = await db.updateElfPlan(plan.id, (p) => { p.post = (p.post || []).filter((i) => i.id !== l.id); return p; });
+  removeVoiceFile(l.audio);
+  res.json(S.kidView(updated));
 });
 
 kids.post("/letters", async (req, res) => {

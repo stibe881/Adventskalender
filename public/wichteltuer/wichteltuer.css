@@ -70,7 +70,9 @@
 .t-letter--kid { background: #dbeafe; color: #1e3a8a; border: 1px solid #bfdbfe; box-shadow: 2px 3px 0 rgba(0,0,0,0.25); }
 .t-letter--unread::before { content: ""; position: absolute; top: -5px; right: -5px; width: 12px; height: 12px; border-radius: 999px; background: #e11d48; }
 .t-letter small { display: block; font-family: "Inter", sans-serif; font-size: 0.7rem; opacity: 0.7; margin-top: 6px; }
-.t-letter__actions { position: absolute; top: 6px; right: 8px; display: flex; gap: 4px; font-family: "Inter", sans-serif; }
+.t-letter__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 8px; font-family: "Inter", sans-serif; }
+.t-letter .w-btn--ghost { color: inherit; background: rgba(255,255,255,.65); border-color: rgba(0,0,0,.2); }
+.t-letter .w-btn--ghost:hover { background: rgba(255,255,255,.95); }
 
 /* Elf door */
 
