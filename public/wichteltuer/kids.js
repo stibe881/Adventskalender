@@ -27,7 +27,7 @@ async function req(method, path, body, isForm = false) {
   return json;
 }
 const haptic = (s) => { if (typeof window.nativeHaptic === "function") window.nativeHaptic(s); };
-const doorHtml = (character) => `<div class="t-door t-door--${esc(character)} ${data.arrived && !data.gone ? "" : "is-closed"}" aria-hidden="true"><div class="t-door__frame"></div><div class="t-door__window"><span class="t-door__eyes"></span></div><div class="t-door__knob"></div><div class="t-door__wreath"></div><div class="t-door__sign">Psst!</div><div class="t-door__sock"></div><div class="t-door__mat"></div></div>`;
+const doorHtml = () => `<img class="t-door-img t-door-img--large ${data.arrived && !data.gone ? "" : "is-closed"}" src="/images/wichteltuer-door.webp" alt="" aria-hidden="true" width="350" height="520" decoding="async">`;
 const canRecord = () => Boolean(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
 
 function candles() {

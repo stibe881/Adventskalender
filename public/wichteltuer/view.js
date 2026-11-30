@@ -13,7 +13,7 @@ function render(d) {
   const withStuff = days.filter((x) => x.entry.done || x.entry.photo || x.entry.reaction || x.entry.letter);
   app.innerHTML = `
     <div class="w-card text-center">
-      <div class="t-door t-door--${esc(d.elf.character)}" aria-hidden="true"><div class="t-door__frame"></div><div class="t-door__window"><span class="t-door__eyes"></span></div><div class="t-door__knob"></div><div class="t-door__wreath"></div><div class="t-door__sign">Psst!</div><div class="t-door__sock"></div><div class="t-door__mat"></div></div>
+      <img class="t-door-img t-door-img--large" src="/images/wichteltuer-door.webp" alt="" aria-hidden="true" width="350" height="520" decoding="async">
       <p class="text-xs text-amber-300 uppercase tracking-widest font-semibold mt-8">${after ? "Das Album" : "Zum Mitschauen"}</p>
       <h1 class="t-big">${esc(d.elf.name)}</h1>
       <p class="text-slate-300 mt-2">${esc(d.title)} · ${d.children.length ? `für ${d.children.map(esc).join(" und ")}` : ""}</p>
