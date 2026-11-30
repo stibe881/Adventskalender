@@ -310,7 +310,7 @@ function todayCard() {
     ${e ? `
       <div class="flex flex-wrap items-center gap-2 mt-2">${catChip(e.category)}${e.minutes ? `<span class="w-chip"><i data-icon="clock"></i> ${e.minutes} Min.</span>` : ""}${e.assigneeName ? `<span class="w-chip ${mine ? "text-amber-300" : ""}"><i data-icon="user"></i> ${mine ? "Du bist dran" : esc(e.assigneeName)}</span>` : ""}</div>
       <p class="text-base text-slate-100 mt-3 whitespace-pre-line leading-relaxed">${esc(e.text)}</p>
-      ${e.materials.length ? `<ul class="t-checklist mt-3">${e.materials.map((m) => { const s = d.shopping.find((i) => i.key === m.trim().toLowerCase()); const ok = !feat().shopping || !s || s.checked || s.have; return `<li class="${ok ? "is-ok" : ""}">${ok ? icon("circle-check") : icon("circle")} ${esc(m)}${!ok ? ` <small>noch kaufen</small>` : ""}</li>`; }).join("")}</ul>` : ""}
+      ${e.materials.length ? `<ul class="t-checklist mt-3">${e.materials.map((m) => { const s = d.shopping.find((i) => i.key === m.trim().toLowerCase()); const ok = !feat().shopping || !s || s.checked || s.have; const can = feat().shopping && s; return `<li class="${ok ? "is-ok" : ""}${can ? " is-tappable" : ""}"${can ? ` role="checkbox" aria-checked="${ok}" tabindex="0" data-shop-toggle="${esc(s.key)}" data-ok="${ok ? 1 : 0}" data-have="${s.have && !s.checked ? 1 : 0}"` : ""}>${ok ? icon("circle-check") : icon("circle")} ${esc(m)}${!ok ? ` <small>noch kaufen</small>` : ""}</li>`; }).join("")}</ul>` : ""}
       ${steps.length ? `<h3 class="text-xs uppercase tracking-wider text-slate-400 mt-3 mb-1">Vorbereitung</h3><div class="space-y-1">${steps.map((s) => `<label class="w-check"><input type="checkbox" data-step="${t.date}" data-step-id="${esc(s.id)}" ${s.done ? "checked" : ""}> <span class="${s.done ? "line-through text-slate-400" : ""}">${esc(s.text)}</span></label>`).join("")}</div>` : ""}
       ${e.note ? `<p class="text-xs text-amber-200 mt-2"><i data-icon="pencil"></i> ${esc(e.note)}</p>` : ""}
       ${e.letter ? `<div class="t-letter t-letter--elf mt-3">${esc(e.letter)}</div>` : ""}
@@ -889,7 +889,10 @@ async function swapDays(a, b) {
 
 function bindEvents() {
   app.addEventListener("click", onClick);
-  app.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("[data-open-day]")) openDay(e.target.dataset.openDay); });
+  app.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.matches("[data-open-day]")) openDay(e.target.dataset.openDay);
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-shop-toggle]")) { e.preventDefault(); e.target.click(); }
+  });
   app.addEventListener("change", onChange);
   bindSwap();
   const search = document.getElementById("idea-search");
@@ -912,7 +915,7 @@ async function onClick(e) {
   const t = e.target;
   const tab = t.closest("[data-tab]");
   if (tab) { e.preventDefault(); setTab(tab.dataset.tab); return; }
-  const btn = t.closest("[data-act], [data-open-day], [data-plan-idea], [data-idea-letter], [data-del-idea], [data-reply], [data-del-post], [data-shop-del], [data-shop-have], [data-shop-unhave], [data-print-letter], [data-print-post], [data-cat], [data-set], [data-plan-filter], [data-toggle-done]");
+  const btn = t.closest("[data-act], [data-open-day], [data-plan-idea], [data-idea-letter], [data-del-idea], [data-reply], [data-del-post], [data-shop-del], [data-shop-have], [data-shop-unhave], [data-shop-toggle], [data-print-letter], [data-print-post], [data-cat], [data-set], [data-plan-filter], [data-toggle-done]");
   if (!btn) return;
   if (btn.matches("[data-cat]")) { ideaFilter.cat = btn.dataset.cat; renderIdeasOnly(); return; }
   if (btn.matches("[data-plan-filter]")) { planFilter = btn.dataset.planFilter; render(); setTab("plan", { scroll: false }); return; }
@@ -947,6 +950,19 @@ async function onClick(e) {
   }
   if (btn.matches("[data-shop-del]")) { try { await update("DELETE", `/shopping/custom/${btn.dataset.shopDel}`); } catch (err) { toast(err.message, true); } return; }
   if (btn.matches("[data-shop-have]")) { e.preventDefault(); try { await update("PUT", "/shopping/have", { key: btn.dataset.shopHave, have: true }); toast("In den Vorrat verschoben."); } catch (err) { toast(err.message, true); } return; }
+  if (btn.matches("[data-shop-toggle]")) {
+    // Material in der Tageskarte abhaken: wie in der Einkaufsliste (gekauft / noch kaufen).
+    const key = btn.dataset.shopToggle;
+    try {
+      if (btn.dataset.ok === "1") {
+        if (btn.dataset.have === "1") await update("PUT", "/shopping/have", { key, have: false });
+        else await update("PUT", "/shopping/check", { key, checked: false });
+      } else {
+        await update("PUT", "/shopping/check", { key, checked: true });
+      }
+    } catch (err) { toast(err.message, true); }
+    return;
+  }
   if (btn.matches("[data-shop-unhave]")) { try { await update("PUT", "/shopping/have", { key: btn.dataset.shopUnhave, have: false }); } catch (err) { toast(err.message, true); } return; }
   const act = btn.dataset.act;
   try {
