@@ -340,6 +340,7 @@ function dayView(plan, date, e) {
       kidHint: e.kidHint || "",
       price: e.price || 0,
       steps: e.steps || [],
+      materialsDone: e.materialsDone || {},
       done: Boolean(e.done),
       doneAt: e.doneAt || null,
     } : null,

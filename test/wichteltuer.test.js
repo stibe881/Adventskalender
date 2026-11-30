@@ -410,3 +410,22 @@ test("Wichteltür: renaming the elf also renames it in the letters already writt
   assert.ok(letters.includes("Skojo"), "letters use the new name");
   assert.ok(!/\bPixi\b/.test(letters), "no letter mentions the old name any more");
 });
+
+test("Wichteltür: the day's material list is a to-do list, independent of the shopping list", async (t) => {
+  const h = await startApp();
+  h.app.use("/api/wichteltuer", require(path.join(SRC, "routes/wichteltuer")));
+  const { call, anon } = h;
+  t.after(h.stop);
+  let r = await call("POST", "/api/wichteltuer/plans", { title: "Material", elfName: "Pixi", year: 2026, children: [{ name: "Mia", age: 5 }], autoplan: true });
+  const share = r.d.shareLink.split("/").pop();
+  const day = r.d.days.find((d) => d.entry && d.entry.materials.length);
+  assert.ok(day, "a day with materials exists");
+  const key = day.entry.materials[0].trim().toLowerCase();
+  r = await anon("PUT", `/api/wichteltuer/s/${share}/days/${day.date}/materials`, { key, done: true });
+  assert.equal(r.status, 200);
+  assert.equal(r.d.days.find((d) => d.date === day.date).entry.materialsDone[key], true);
+  const shop = r.d.shopping.find((i) => i.key === key);
+  assert.ok(!shop || !shop.checked, "the shopping list is not touched");
+  r = await anon("PUT", `/api/wichteltuer/s/${share}/days/${day.date}/materials`, { key, done: false });
+  assert.equal(r.d.days.find((d) => d.date === day.date).entry.materialsDone[key], undefined);
+});
