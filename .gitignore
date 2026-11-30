@@ -13,3 +13,9 @@ mobile/node_modules/
 
 # Passenger restart marker on the hosting
 tmp/
+
+# Google-Dienstkonto-Schlüssel (Play-Store-Upload) – nie einchecken!
+google-play-key.json
+nextdesk-*.json
+*-service-account*.json
+*serviceaccount*.json
