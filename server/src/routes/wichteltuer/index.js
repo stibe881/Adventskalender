@@ -233,6 +233,14 @@ share.put("/days/:date/steps/:id", (req, res) => respond(req, res, (p) => (x) =>
   const st = (x.days[req.params.date]?.steps || []).find((s) => s.id === req.params.id);
   if (st) st.done = Boolean(req.body?.done);
 }));
+// "Zu erledigen": the day's material list is a to-do list, independent of the shopping list.
+share.put("/days/:date/materials", (req, res) => respond(req, res, (p) => (x) => {
+  const e = x.days[req.params.date];
+  const key = String(req.body?.key || "").trim().toLowerCase().slice(0, 120);
+  if (!e || !key) return;
+  if (!e.materialsDone || typeof e.materialsDone !== "object") e.materialsDone = {};
+  if (req.body?.done) e.materialsDone[key] = true; else delete e.materialsDone[key];
+}));
 // Restore a day that was cleared by mistake (undo).
 share.put("/days/:date/restore", (req, res) => {
   const date = String(req.params.date);
