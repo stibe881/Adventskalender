@@ -213,6 +213,20 @@ function cleanAssignRule(b, parents) {
   return { mode, weekdays };
 }
 
+/** Renames the elf in everything already written (day letters, the elf's own post).
+ * Whole words only; the generic default "Wichtel" is skipped, it also appears as a plain noun. */
+function renameElfInTexts(plan, oldName, newName) {
+  const from = String(oldName || "").trim();
+  const to = String(newName || "").trim();
+  if (!from || !to || from === to || from.length < 3 || from.toLowerCase() === "wichtel") return 0;
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])${from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "giu");
+  let n = 0;
+  const fix = (t) => (typeof t === "string" && re.test(t) ? (n++, t.replace(re, to)) : t);
+  for (const e of Object.values(plan.days || {})) if (e && e.letter) e.letter = fix(e.letter);
+  for (const l of plan.post || []) if (l && l.from === "elf" && l.text) l.text = fix(l.text);
+  return n;
+}
+
 function letterCtx(plan, date, extra = {}) {
   return { elfName: plan.elf?.name, children: plan.children, day: date ? `${dayNumber(date)}. Dezember` : "", ...extra };
 }
@@ -566,7 +580,7 @@ function removePhotoFiles(plan) {
 const cleanEmails = (list) => (Array.isArray(list) ? [...new Set(list.map((e) => String(e || "").trim().toLowerCase()).filter(isEmail))].slice(0, cfg.maxEmails) : []);
 
 module.exports = {
-  cfg, shareLink, kidLink, todayIso, seasonDates, isoFor, addDays, weekdayOf, isWeekend, dayNumber, seasonYear, newPlan, cleanChild, cleanParent,
+  cfg, renameElfInTexts, shareLink, kidLink, todayIso, seasonDates, isoFor, addDays, weekdayOf, isWeekend, dayNumber, seasonYear, newPlan, cleanChild, cleanParent,
   cleanMaterials, materialKey, applyDay, letterCtx, autoplan, shoppingList, dayView, planView, proFeatures, kidView, loadByShareToken, loadByKidToken, isOwner,
   removePhotoFiles, cleanEmails, setSwissMode, libraryFor, viewLink, viewView, loadByViewToken, buildPlanIcs, rolloverPlan, findIdea, allIdeas, cleanIdea, cleanSteps,
   applyAssignments, cleanAssignRule, REACTIONS,

@@ -161,7 +161,12 @@ share.put("/settings", (req, res) => {
     if (b.year !== undefined && Number(b.year) >= 2024 && Number(b.year) <= 2100 && !Object.keys(p.days).length) p.year = Number(b.year);
     if (b.elf && typeof b.elf === "object") {
       p.elf = p.elf || {};
-      if (b.elf.name !== undefined) p.elf.name = cleanText(b.elf.name, cfg.nameMax) || p.elf.name || "Wichtel";
+      if (b.elf.name !== undefined) {
+        const before = p.elf.name;
+        p.elf.name = cleanText(b.elf.name, cfg.nameMax) || p.elf.name || "Wichtel";
+        // Der Name steckt in den schon geschriebenen Briefen: mit umbenennen.
+        S.renameElfInTexts(p, before, p.elf.name);
+      }
       if (b.elf.doorPlace !== undefined) p.elf.doorPlace = cleanText(b.elf.doorPlace, cfg.placeMax);
       if (b.elf.character !== undefined) p.elf.character = ["frech", "lieb", "verpeilt", "neugierig"].includes(b.elf.character) ? b.elf.character : "frech";
     }

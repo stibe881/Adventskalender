@@ -393,3 +393,20 @@ test("Wichteltür: planning helpers – sets, duty rule, steps, own ideas, stock
   assert.equal(r.d.length, 2);
   assert.equal(r.d[0].year, 2027);
 });
+
+test("Wichteltür: renaming the elf also renames it in the letters already written", async (t) => {
+  const h = await startApp();
+  h.app.use("/api/wichteltuer", require(path.join(SRC, "routes/wichteltuer")));
+  const { call, anon } = h;
+  t.after(h.stop);
+  let r = await call("POST", "/api/wichteltuer/plans", { title: "Umbenennen", elfName: "Pixi", year: 2026, children: [{ name: "Mia", age: 5 }], autoplan: true });
+  assert.equal(r.status, 201);
+  const share = r.d.shareLink.split("/").pop();
+  assert.ok(r.d.days[0].entry.letter.includes("Pixi"), "the arrival letter carries the elf's name");
+  r = await anon("PUT", `/api/wichteltuer/s/${share}/settings`, { elf: { name: "Skojo" } });
+  assert.equal(r.status, 200);
+  assert.equal(r.d.elf.name, "Skojo");
+  const letters = r.d.days.map((d) => d.entry?.letter || "").join("\n");
+  assert.ok(letters.includes("Skojo"), "letters use the new name");
+  assert.ok(!/\bPixi\b/.test(letters), "no letter mentions the old name any more");
+});
