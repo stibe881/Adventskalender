@@ -88,10 +88,10 @@
     bar.style.cssText = "display:flex;gap:8px;justify-content:space-between;padding:10px 12px;background:#0b1120;border-bottom:1px solid #1e293b";
     const mk = (label, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.style.cssText = "background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font:600 15px system-ui"; b.onclick = fn; return b; };
     const frame = document.createElement("iframe");
-    frame.setAttribute("sandbox", ""); // no scripts: the auto-print script of the page must not run
+    frame.setAttribute("sandbox", "allow-scripts"); // own, escaped HTML; only the auto-print script is removed below
     frame.style.cssText = "flex:1;border:0;width:100%;background:#fff";
     const fit = '<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:14px!important}.letter,.letter--big{width:auto!important;max-width:100%!important;box-sizing:border-box}table{display:block;overflow-x:auto}img{max-width:100%}</style>';
-    frame.srcdoc = html.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<\/head>/i, fit + "</head>");
+    frame.srcdoc = html.replace(/<script(?:(?!<\/script>)[\s\S])*window\.print[\s\S]*?<\/script>/gi, "").replace(/<\/head>/i, fit + "</head>");
     const close = mk("Schließen", () => wrap.remove());
     const share = mk("Teilen", () => {
       const doc = new DOMParser().parseFromString(html, "text/html");
