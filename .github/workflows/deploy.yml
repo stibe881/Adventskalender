@@ -40,3 +40,13 @@ jobs:
         run: |
           ssh -p 222 -i ~/.ssh/id_deploy -o IdentitiesOnly=yes "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
             "set -e; cd '${{ secrets.DEPLOY_PATH }}' && git pull --ff-only && npm ci && npm run build:css && mkdir -p tmp && touch tmp/restart.txt"
+      - name: Prüfen, dass der Server den neuen Code ausführt
+        run: |
+          for i in 1 2 3 4 5 6 7 8; do
+            got=$(curl -fsS -m 20 https://mein-adventskalender.ch/api/version | sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p') || got=""
+            echo "Versuch $i: läuft $got, erwartet ${GITHUB_SHA}"
+            [ "$got" = "${GITHUB_SHA}" ] && exit 0
+            sleep 15
+          done
+          echo "::error::Der Server führt noch alten Code aus – in konsoleH neu starten."
+          exit 1
