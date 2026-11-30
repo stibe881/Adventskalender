@@ -130,11 +130,25 @@ function bindVoice(needChild) {
   if (file) file.addEventListener("change", () => { if (file.files[0]) sendVoice(file.files[0], needChild); });
   if (!btn) return;
   const hint = document.getElementById("rec-hint");
-  const start = async (e) => {
-    e.preventDefault();
-    if (recorder || needChild()) return;
+  const HOLD = "Halten und sprechen – loslassen zum Schicken. (Oder kurz tippen, sprechen und nochmal tippen.)";
+  let held = false;       // Finger/Maus ist gerade auf dem Knopf
+  let tapMode = false;    // Aufnahme läuft ohne Halten: nochmal tippen zum Schicken
+  let pressedAt = 0;
+  let starting = false;   // Mikrofon wird gerade angefragt (Berechtigungsabfrage offen)
+  hint.textContent = HOLD;
+  const reset = () => { recorder = null; tapMode = false; starting = false; btn.classList.remove("is-rec"); hint.textContent = HOLD; };
+  const start = async () => {
+    if (starting || needChild()) return;
+    starting = true;
+    let stream;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (_) {
+      starting = false;
+      UI.toast("Das Mikrofon ist nicht erlaubt. Frag Mama oder Papa.", { error: true });
+      return;
+    }
+    try {
       const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((m) => MediaRecorder.isTypeSupported(m)) || "";
       recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       chunks = [];
@@ -142,25 +156,44 @@ function bindVoice(needChild) {
       recorder.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
-        recorder = null;
-        btn.classList.remove("is-rec");
-        hint.textContent = "Halten und sprechen – loslassen zum Schicken.";
-        if (blob.size > 2000) sendVoice(blob, needChild); else UI.toast("Das war zu kurz – halte den Knopf gedrückt, während du sprichst.", { error: true });
+        reset();
+        if (blob.size > 2000) sendVoice(blob, needChild); else UI.toast("Das war zu kurz – sprich, während der Knopf rot leuchtet.", { error: true });
       };
       recorder.start();
+      starting = false;
+      // Wurde während der Berechtigungsabfrage losgelassen, läuft die Aufnahme im Tipp-Modus weiter.
+      tapMode = !held;
       btn.classList.add("is-rec");
-      hint.textContent = "Ich höre zu … loslassen zum Schicken.";
+      hint.textContent = tapMode ? "Ich höre zu … tippe nochmal zum Schicken." : "Ich höre zu … loslassen zum Schicken.";
       haptic("medium");
       recTimer = setTimeout(stop, 60000);
     } catch (_) {
-      UI.toast("Das Mikrofon ist nicht erlaubt. Frag Mama oder Papa.", { error: true });
+      stream.getTracks().forEach((t) => t.stop());
+      reset();
+      UI.toast("Aufnehmen geht hier leider nicht.", { error: true });
     }
   };
   const stop = () => { clearTimeout(recTimer); if (recorder && recorder.state === "recording") recorder.stop(); };
-  btn.addEventListener("pointerdown", start);
-  btn.addEventListener("pointerup", stop);
-  btn.addEventListener("pointerleave", stop);
-  btn.addEventListener("pointercancel", stop);
+  btn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    held = true; pressedAt = Date.now();
+    if (recorder) { stop(); return; }   // läuft im Tipp-Modus: dieser Tipp schickt ab
+    start();
+  });
+  btn.addEventListener("pointerup", () => {
+    held = false;
+    if (!recorder) return;
+    if (!tapMode && Date.now() - pressedAt < 350) {
+      // kurzer Tipp: Aufnahme läuft weiter, bis nochmal getippt wird
+      tapMode = true;
+      hint.textContent = "Ich höre zu … tippe nochmal zum Schicken.";
+      return;
+    }
+    if (!tapMode) stop();
+  });
+  const leave = () => { held = false; if (recorder && !tapMode) stop(); };
+  btn.addEventListener("pointerleave", leave);
+  btn.addEventListener("pointercancel", leave);
   btn.addEventListener("contextmenu", (e) => e.preventDefault());
 }
 async function sendVoice(blob, needChild) {
