@@ -49,6 +49,15 @@ app.use(express.json({ limit: "2mb" }));
 startCron();
 app.use("/api/wichtel", require("./routes/wichtel"));
 
+// Which code is actually running? The deploy compares this with the commit it just pulled.
+const STARTED_AT = new Date().toISOString();
+let RUNNING_COMMIT = "";
+try { RUNNING_COMMIT = require("child_process").execSync("git rev-parse HEAD", { cwd: config.paths.root, timeout: 3000 }).toString().trim(); } catch (_) { /* no git checkout */ }
+app.get("/api/version", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ commit: RUNNING_COMMIT, startedAt: STARTED_AT });
+});
+
 // Public config endpoint so the frontend knows the base domain
 app.get("/api/config", (req, res) => {
   res.json({ baseDomain: config.baseDomain });
