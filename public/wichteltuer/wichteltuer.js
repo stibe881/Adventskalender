@@ -440,10 +440,9 @@ function postCard() {
   </div>`;
 }
 
-// The elf's door shows the character: a sign, a wreath, a lost sock or curious eyes.
+// The elf's door: the illustrated door with the "Psst!" sign (same for every character).
 function doorHtml(character, size = "small") {
-  const c = ["frech", "lieb", "verpeilt", "neugierig"].includes(character) ? character : "frech";
-  return `<div class="t-door t-door--${c} t-door--${size}" aria-hidden="true"><div class="t-door__frame"></div><div class="t-door__window"><span class="t-door__eyes"></span></div><div class="t-door__knob"></div><div class="t-door__wreath"></div><div class="t-door__sign">Psst!</div><div class="t-door__sock"></div><div class="t-door__mat"></div></div>`;
+  return `<img class="t-door-img t-door-img--${size === "large" ? "large" : "small"}" src="/images/wichteltuer-door.webp" alt="" aria-hidden="true" width="350" height="520" decoding="async">`;
 }
 
 function elfCard() {
@@ -524,7 +523,7 @@ function linksCard() {
 }
 
 function emptyState(iconName, text) {
-  const art = { mail: `<svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2"><rect x="10" y="22" width="44" height="30" rx="4"/><path d="M10 26l22 14 22-14"/><path d="M32 8v10M26 14l6-6 6 6" stroke="#fbbf24"/></svg>`, "clipboard-list": `<svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2"><rect x="14" y="10" width="36" height="46" rx="4"/><path d="M24 8h16v6H24z" fill="#fbbf24" stroke="#fbbf24"/><path d="M22 28h6M22 38h6M22 48h6" stroke="#fbbf24"/><path d="M32 28h10M32 38h10M32 48h10"/></svg>`, "door-open": `<svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 56V16a14 14 0 0 1 28 0v40z"/><circle cx="32" cy="22" r="5" fill="#fbbf24" stroke="#fbbf24"/><circle cx="40" cy="38" r="2" fill="#fbbf24"/><path d="M12 56h40"/></svg>` };
+  const art = { mail: `<svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2"><rect x="10" y="22" width="44" height="30" rx="4"/><path d="M10 26l22 14 22-14"/><path d="M32 8v10M26 14l6-6 6 6" stroke="#fbbf24"/></svg>`, "clipboard-list": `<svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2"><rect x="14" y="10" width="36" height="46" rx="4"/><path d="M24 8h16v6H24z" fill="#fbbf24" stroke="#fbbf24"/><path d="M22 28h6M22 38h6M22 48h6" stroke="#fbbf24"/><path d="M32 28h10M32 38h10M32 48h10"/></svg>`, "door-open": `<img src="/images/wichteltuer-door.webp" alt="" width="64" height="95" style="height:84px;width:auto;margin:0 auto" decoding="async">` };
   return `<div class="ui-empty"><div class="ui-empty__art ui-empty__art--svg">${art[iconName] || `<i data-icon="${iconName}"></i>`}</div>${text}</div>`;
 }
 function icon(name, cls = "") {
